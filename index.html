@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select:none" />
+    <title>Long Road 1</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+    <div style="display: flex; align-items: center; margin-bottom: 4px;"><span class="coin-icon"></span> <span id="money-val" class="stat-val">0</span></div>
+    <span id="hud-score-label">🏆 РАХУНОК:</span> <span id="score-val" class="stat-val">0</span><br>
+    <span id="hud-diff-label">🎯 РІВЕНЬ:</span> <span id="diff-name-val" style="color: #e74c3c; font-weight: bold;">ЛЕГКИЙ</span><br>
+    <span id="hud-lives-label">❤️ СПРОБИ:</span> <span id="lives-val" style="color: #2ecc71; font-weight: bold;">3</span><br>
+    <span id="hud-timer-label">⏳ ЧАС:</span> <span id="timer-val" style="color: #f1c40f; font-weight: bold;">05:00</span><br>
+    <span id="hud-biome-label">🌲 БІОМ:</span> <span id="biome-val" style="color: #3498db; font-weight: bold;">МАГІСТРАЛЬ</span><br>
+    <span id="hud-time-label">⏰ ЧАС ДОБИ:</span> <span id="time-val" style="color: #e67e22; font-weight: bold;">ДЕНЬ</span><br>
+    <span id="hud-weather-label">🌧️ ПОГОДА:</span> <span id="weather-val" style="color: #aedbff; font-weight: bold;">ЯСНО</span>
+    <div class="indicators-hud">
+        <span id="ind-L" class="ind">◀</span>
+        <span id="ind-R" class="ind">▶</span>
+        <span id="horn-hud" class="horn-indicator">📢 СИГНАЛ</span>
+    </div>
+</div>
+
+<div id="instrument-cluster">
+    <div class="side-pod" id="tachometer-pod">
+        <span class="pod-title" id="pod-rpm-title">ТАХОМЕТР</span>
+        <div class="rpm-bar-wrap">
+            <div id="rpm-bar-fill"></div>
+        </div>
+        <span id="rpm-val">1.0k</span>
+    </div>
+
+    <div class="speedo-square" id="speedo-core">
+        <svg id="speedo-svg" viewBox="0 0 120 120">
+            <defs>
+                <linearGradient id="speedoGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2ecc71"/>
+                    <stop offset="60%" stop-color="#f1c40f"/>
+                    <stop offset="100%" stop-color="#e74c3c"/>
+                </linearGradient>
+            </defs>
+            <rect x="8" y="8" width="104" height="104" rx="12" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
+            <path d="M 21 82 A 46 46 0 1 1 99 82" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7" stroke-linecap="round"/>
+            <path id="speedo-arc" d="M 21 82 A 46 46 0 1 1 99 82" fill="none" stroke="url(#speedoGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="235" stroke-dashoffset="235"/>
+            <g id="speedo-ticks"></g>
+            <g id="speedo-needle" transform="rotate(-125 60 54)">
+                <polygon points="58.5,59 61.5,59 60.5,16 59.5,16" fill="#e74c3c"/>
+                <circle cx="60" cy="54" r="5.5" fill="#2c3e50" stroke="#ecf0f1" stroke-width="2"/>
+            </g>
+        </svg>
+        <div class="speedo-readout">
+            <span id="speedo-val">0</span>
+            <span class="speedo-unit" id="speedo-unit-label">КМ/ГОД</span>
+        </div>
+    </div>
+
+    <div class="side-pod" id="gears-pod">
+        <span class="pod-title" id="pod-gear-title">ПЕРЕДАЧІ</span>
+        <div class="gear-grid">
+            <div class="gear-cell" id="gear-cell-1">1</div>
+            <div class="gear-cell" id="gear-cell-2">2</div>
+            <div class="gear-cell" id="gear-cell-3">3</div>
+            <div class="gear-cell" id="gear-cell-4">4</div>
+            <div class="gear-cell" id="gear-cell-5">5</div>
+            <div class="gear-cell active" id="gear-cell-N">N</div>
+        </div>
+        <span id="gear-mode-label">MAN</span>
+    </div>
+</div>
+
+<div id="mobile-controls">
+    <div class="mobile-cluster">
+        <div class="m-btn" id="m-left">◀</div>
+        <div class="m-btn" id="m-right">▶</div>
+    </div>
+    <div class="mobile-cluster" style="align-items: center;">
+        <div class="m-btn" id="m-horn">📢</div>
+    </div>
+    <div class="mobile-cluster">
+        <div class="m-btn" id="m-brake" style="background: rgba(231, 76, 60, 0.3); border-color: #e74c3c;">🛑</div>
+        <div class="m-btn" id="m-gas" style="background: rgba(46, 204, 113, 0.3); border-color: #2ecc71;">🔥</div>
+    </div>
+</div>
+
+<div id="menu" class="overlay">
+    <div id="menu-content">
+        <h1 style="font-size: 42px; text-shadow: 3px 3px 0 #c0392b; margin: 5px 0; text-align: center;">HIGHWAY GIANTS</h1>
+
+        <div id="diff-container" class="section-container">
+            <h3 id="diff-title" style="margin: 0; color: #e74c3c; font-size: 18px;">🎯 ВИБІР ТА НАЛАШТУВАННЯ СКЛАДНОСТІ</h3>
+            <div class="menu-row">
+                <button id="btn-diff-EASY" class="menu-btn diff-btn active" onclick="toggleDifficulty('EASY')">🟢 ЛЕГКИЙ</button>
+                <button id="btn-diff-MEDIUM" class="menu-btn diff-btn" onclick="toggleDifficulty('MEDIUM')">🟡 СЕРЕДНІЙ</button>
+                <button id="btn-diff-HARD" class="menu-btn diff-btn" onclick="toggleDifficulty('HARD')">🔴 ХАРДКОР</button>
+                <button id="btn-diff-ALL" class="menu-btn diff-btn" onclick="selectAllDifficulties()">🔥 ОБРАТИ ВСІ</button>
+            </div>
+
+            <div class="diff-custom-grid">
+                <div id="card-EASY" class="diff-card active-card">
+                    <h4 id="card-title-EASY" style="color: #2ecc71;">🟢 ЛЕГКИЙ</h4>
+                    <div class="setting-row">
+                        <span class="lbl-lives">Спроби:</span>
+                        <select id="lives-EASY" onchange="updateCustomDiff('EASY')">
+                            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+                        </select>
+                    </div>
+                    <div class="setting-row">
+                        <span class="lbl-duration">Тривалість:</span>
+                        <select id="time-EASY" onchange="updateCustomDiff('EASY')">
+                            <option value="180" data-i18n="min3">3 хв</option><option value="300" data-i18n="min5" selected>5 хв</option><option value="600" data-i18n="min10">10 хв</option><option value="null" data-i18n="unlimited">Безліміт</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="card-MEDIUM" class="diff-card">
+                    <h4 id="card-title-MEDIUM" style="color: #f1c40f;">🟡 СЕРЕДНІЙ</h4>
+                    <div class="setting-row">
+                        <span class="lbl-lives">Спроби:</span>
+                        <select id="lives-MEDIUM" onchange="updateCustomDiff('MEDIUM')">
+                            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option>
+                        </select>
+                    </div>
+                    <div class="setting-row">
+                        <span class="lbl-duration">Тривалість:</span>
+                        <select id="time-MEDIUM" onchange="updateCustomDiff('MEDIUM')">
+                            <option value="600" data-i18n="min10">10 хв</option><option value="1200" data-i18n="min20" selected>20 хв</option><option value="1800" data-i18n="min30">30 хв</option><option value="null" data-i18n="unlimited">Безліміт</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="card-HARD" class="diff-card">
+                    <h4 id="card-title-HARD" style="color: #e74c3c;">🔴 ХАРДКОР</h4>
+                    <div class="setting-row">
+                        <span class="lbl-lives">Спроби:</span>
+                        <select id="lives-HARD" onchange="updateCustomDiff('HARD')">
+                            <option value="0" data-i18n="lives0" selected>0 (Без спроб)</option><option value="1">1</option>
+                        </select>
+                    </div>
+                    <div class="setting-row">
+                        <span class="lbl-duration">Тривалість:</span>
+                        <select id="time-HARD" onchange="updateCustomDiff('HARD')">
+                            <option value="null" data-i18n="unlimited" selected>Безліміт</option><option value="300" data-i18n="min5">5 хв</option><option value="600" data-i18n="min10">10 хв</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-container">
+            <h3 id="biome-title" style="margin: 0; color: #3498db; font-size: 18px;">🌲 ВИБІР БІОМУ (ОБЕРІТЬ ВІД 1 ДО 5)</h3>
+            <div class="menu-row">
+                <button id="btn-biome-AUTO" class="menu-btn biome-btn active" onclick="toggleBiome('AUTO')">🔄 АВТОЗМІНА (ВСІ)</button>
+                <button id="btn-biome-DAY" class="menu-btn biome-btn" onclick="toggleBiome('DAY')">🛣️ МАГІСТРАЛЬ</button>
+                <button id="btn-biome-CITY" class="menu-btn biome-btn" onclick="toggleBiome('CITY')">🏙️ МІСТО</button>
+                <button id="btn-biome-WINTER" class="menu-btn biome-btn" onclick="toggleBiome('WINTER')">❄️ ЗИМА</button>
+                <button id="btn-biome-DESERT" class="menu-btn biome-btn" onclick="toggleBiome('DESERT')">🌵 ПУСТЕЛЯ</button>
+                <button id="btn-biome-AUTUMN" class="menu-btn biome-btn" onclick="toggleBiome('AUTUMN')">🍂 ОСІННІЙ ЛІС</button>
+                <button id="btn-biome-NEON" class="menu-btn biome-btn" onclick="toggleBiome('NEON')">🌆 НЕОН-СІТІ</button>
+            </div>
+        </div>
+
+        <div class="section-container" style="border-color: #e67e22;">
+            <h3 id="time-title" style="margin: 0; color: #e67e22; font-size: 18px;">⏰ ВИБІР ЧАСУ ДОБИ (ОБЕРІТЬ ВІД 1 ДО 3)</h3>
+            <div class="menu-row">
+                <button id="btn-time-AUTO" class="menu-btn time-btn active" onclick="toggleTimeMode('AUTO')">🔄 АВТОЗМІНА (ВСІ)</button>
+                <button id="btn-time-LIGHT" class="menu-btn time-btn" onclick="toggleTimeMode('LIGHT')">☀️ ДЕНЬ</button>
+                <button id="btn-time-MORNING" class="menu-btn time-btn" onclick="toggleTimeMode('MORNING')">🌅 РАНОК</button>
+                <button id="btn-time-EVENING" class="menu-btn time-btn" onclick="toggleTimeMode('EVENING')">🌇 ВЕЧІР</button>
+                <button id="btn-time-DARK" class="menu-btn time-btn" onclick="toggleTimeMode('DARK')">🌙 НІЧ</button>
+            </div>
+        </div>
+
+        <div id="weather-container" class="section-container">
+            <h3 id="weather-title" style="margin: 0; color: #1abc9c; font-size: 18px;">🌧️ ВИБІР ПОГОДИ (ОБЕРІТЬ ВІД 1 ДО 3)</h3>
+            <div class="menu-row">
+                <button id="btn-weather-AUTO" class="menu-btn weather-btn active" onclick="toggleWeatherMode('AUTO')">🔄 АВТОЗМІНА (ВСІ)</button>
+                <button id="btn-weather-CLEAR" class="menu-btn weather-btn" onclick="toggleWeatherMode('CLEAR')">☀️ ЯСНО</button>
+                <button id="btn-weather-RAIN" class="menu-btn weather-btn" onclick="toggleWeatherMode('RAIN')">🌧️ ЗЛИВА</button>
+                <button id="btn-weather-SNOW" class="menu-btn weather-btn" onclick="toggleWeatherMode('SNOW')">❄️ СНІГОПАД</button>
+                <button id="btn-weather-FOG" class="menu-btn weather-btn" onclick="toggleWeatherMode('FOG')">🌫️ ТУМАН</button>
+            </div>
+        </div>
+
+        <div id="tuning-container" class="section-container">
+            <h3 id="tuning-title" style="margin: 0; color: #2ecc71; font-size: 18px;">🔧 ТЮНІНГ ТА МОДЕРНІЗАЦІЯ</h3>
+            <div class="tuning-grid">
+                <div class="tuning-card">
+                    <strong id="engine-heading" style="color: #2ecc71;">🚀 ДВИГУН (Швидкість)</strong>
+                    <div id="engine-level-txt" style="font-size:13px; margin-top:5px;">Рівень: 0/3</div>
+                    <div id="engine-desc" style="font-size:12px; color: var(--desc-color);">Специфікація: Заводська</div>
+                    <button id="btn-upgrade-engine" class="tuning-btn" onclick="buyTuning('engine')">Покращити</button>
+                </div>
+                <div class="tuning-card">
+                    <strong id="handling-heading" style="color: #2ecc71;">🏁 ПІДВІСКА (Керованість)</strong>
+                    <div id="handling-level-txt" style="font-size:13px; margin-top:5px;">Рівень: 0/3</div>
+                    <div id="handling-desc" style="font-size:12px; color: var(--desc-color);">Специфікація: Заводська</div>
+                    <button id="btn-upgrade-handling" class="tuning-btn" onclick="buyTuning('handling')">Покращити</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="shop-container" class="section-container">
+            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                <button id="btn-case" class="btn case-btn" onclick="openCase()"><span class="coin-icon"></span> КУПИТИ КЕЙС (100)</button>
+                <button id="btn-settings" class="btn settings-main-btn" onclick="toggleSettingsModal(true)">⚙️ НАЛАШТУВАННЯ</button>
+            </div>
+            <div id="inventory"></div>
+        </div>
+        
+        <button id="btn-play" class="btn play-btn" onclick="startGame()">ПОЇХАЛИ!</button>
+    </div>
+</div>
+
+<div id="settings-modal" class="custom-modal">
+    <div class="modal-content">
+        <h2 id="settings-heading">⚙️ НАЛАШТУВАННЯ</h2>
+        <hr style="border-color: #3498db;">
+        <div class="settings-list">
+            <div class="settings-item">
+                <span id="settings-gearbox-label">⚙️ Коробка передач:</span>
+                <div class="menu-row" style="margin-top: 0;">
+                    <button id="btn-gearbox-AUTO" class="menu-btn active" onclick="setGearboxMode('AUTO')">🤖 АВТОМАТ</button>
+                    <button id="btn-gearbox-MAN" class="menu-btn" onclick="setGearboxMode('MAN')">🕹️ МЕХАНІКА</button>
+                </div>
+            </div>
+            <div class="settings-item">
+                <span id="settings-lang-label">🌐 Мова інтерфейсу:</span>
+                <select id="lang-select" class="settings-select" onchange="setLanguage(this.value)">
+                    <option value="uk">🇺🇦 Українська</option>
+                    <option value="en">🇬🇧 English</option>
+                </select>
+            </div>
+            <div class="settings-item">
+                <span id="settings-theme-label">🎨 Колірна тема гри:</span>
+                <button id="btn-theme-toggle" class="menu-btn active" style="padding: 8px 16px;" onclick="toggleTheme()">Змінити тему</button>
+            </div>
+            <div class="settings-item">
+                <span id="settings-tip-label">💡 Корисна підказка:</span>
+                <button id="btn-open-tip" class="menu-btn" style="background: #9b59b6; border-color: #8e44ad;" onclick="openTutorialFromSettings()">Відкрити</button>
+            </div>
+            <div class="settings-item" style="flex-direction: column; align-items: stretch; gap: 10px;">
+                <span id="settings-promo-label">🎁 Промокод:</span>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="promo-input" class="promo-input" placeholder="Введіть код...">
+                    <button class="promo-btn" onclick="applyPromoCode()">OK</button>
+                </div>
+                <div id="promo-msg" style="font-size: 13px; color: #2ecc71; min-height: 18px;"></div>
+            </div>
+        </div>
+        <hr style="border-color: #3498db; margin-bottom: 20px;">
+        <div style="text-align: center;">
+            <button id="btn-settings-close" class="btn" style="background: #e74c3c; color: white; padding: 10px 30px;" onclick="toggleSettingsModal(false)">ЗАКРИТИ</button>
+        </div>
+    </div>
+</div>
+
+<div id="tutorial-modal" class="custom-modal">
+    <div class="modal-content" style="border-color: #9b59b6; box-shadow: 0 0 25px #9b59b6;">
+        <h2 id="tutorial-heading" style="color: #9b59b6;">💡 ПІДКАЗКА / КЕРУВАННЯ</h2>
+        <hr style="border-color: #9b59b6;">
+        <div class="tutorial-grid">
+            <div class="key-badge">W / S</div>
+            <div id="tut-ws"><strong>Швидкість:</strong> Газ та гальма на ПК або кнопки екранного блоку на мобільних пристроях.</div>
+            
+            <div class="key-badge">A / D</div>
+            <div id="tut-ad"><strong>Кермування:</strong> Зміна смуги. Крайні смуги — виділені автобусні смуги (BUS).</div>
+            
+            <div class="key-badge">Z / C</div>
+            <div id="tut-zc"><strong>Поворотники:</strong> Лівий (Z) та правий (C) індикатори.</div>
+
+            <div class="key-badge">X</div>
+            <div id="tut-x"><strong>Аварійка:</strong> Увімкнення/вимкнення аварійних вогнів.</div>
+
+            <div class="key-badge">Q / E</div>
+            <div id="tut-qe"><strong>Передачі:</strong> Автомат підвищує при розгоні; вручну можна перемикати Q / E (для автобуса — повний автомат).</div>
+
+            <div class="key-badge">H</div>
+            <div id="tut-h"><strong>Клаксон:</strong> Змушує попутний трафік попереду звільнити смугу руху!</div>
+        </div>
+        <hr style="border-color: #9b59b6; margin-bottom: 20px;">
+        <div style="text-align: center;">
+            <button id="btn-tutorial-back" class="btn" style="background: #e74c3c; color: white; padding: 10px 30px;" onclick="toggleTutorial(false)">НАЗАД</button>
+        </div>
+    </div>
+</div>
+
+<div id="game-over" class="overlay">
+    <h1 id="game-over-title" style="color: #e74c3c; font-size: 60px; text-align: center;">💥 АВАРІЯ! ГРА ЗАКІНЧИЛАСЬ!</h1>
+    <div class="stat-box">
+        <p><span id="go-score-label">РАХУНОК:</span> <span id="final-score" class="final-val">0</span></p>
+        <p><span id="go-coins-label">ЗІБРАНО МОНЕТ:</span> <span id="final-coins" class="final-val">0</span></p>
+        <p><span id="go-best-label">РЕКОРД:</span> <span id="best-score" class="final-val">0</span></p>
+    </div>
+    <button id="btn-retry" class="btn play-btn" onclick="startGame()">ЩЕ РАЗ!</button>
+    <button id="btn-menu" class="btn" style="background: #555; color: white;" onclick="backToMenu()">У МЕНЮ</button>
+</div>
+
+
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/translations.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/environment.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/landscape.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
